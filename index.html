@@ -101,7 +101,7 @@
 
   <h3>Bedienung in Kürze</h3>
   <ul>
-    <li><b>Spieler, Ball, Ballwagen, Korb</b> aus der linken (blau) oder rechten (rot) Leiste aufs Feld ziehen.
+    <li><b>Spieler, Ball, Ballwagen, Korb und Trainer (grau, „C“)</b> aus der linken (blau) oder rechten (rot) Leiste aufs Feld ziehen.
       Zurück in die Leiste ziehen = löschen.</li>
     <li><b>✋ Bewegen:</b> Spieler und Gegenstände verschieben.</li>
     <li><b>／ Linie</b> und <b>✎ Freihand</b> zeichnen. <b>┄ Gestrichelt</b> und <b>➜ Pfeil</b> sind Schalter (gelb = an).</li>
@@ -138,18 +138,20 @@
 
   // ---------- Welt (Meter) ----------
   // Spielfeld 9 x 18 m, Netz bei y = 9. Sichtbereich inkl. Freizone.
-  var VX0 = -1.2, VY0 = -2.2, VW = 11.4, VH = 22.4;
+  // seitlich 3,2 m Platz (z. B. Ballwagen und Spieler neben dem Feld)
+  var VX0 = -3.2, VY0 = -2.2, VW = 15.4, VH = 22.4;
   var PR = 0.6;   // Spielerradius (m)
   var BR = 0.38;  // Ballradius (m)
   // Radius je Objekttyp (m) – für Treffer, Rand und Zeichnen
-  var RAD = { player: 0.6, ball: 0.38, cart: 0.8, basket: 0.55 };
+  var RAD = { player: 0.6, coach: 0.6, ball: 0.38, cart: 0.8, basket: 0.55 };
+  var COACH_COLOR = '#6b7280';
   var SIZES = { S: 0.75, M: 0.87, L: 1 }; // Größe von Spielern und Material auf dem Feld
   function rad(type) { return RAD[type] * (SIZES[state.size] || 1); }
   var labelRot = 0; // Beschriftung beim gedrehten Kopieren aufrecht halten
   function isItem(o) { return RAD.hasOwnProperty(o.type); }
   var LABELS = ['Z', 'D', 'AA', 'MB', 'L'];
   var COLORS = ['#1f5fbf', '#d0342c'];
-  var VERSION = '2.3';
+  var VERSION = '2.4';
   var MAGIC = [86, 66, 67, 49]; // "VBC1" – Kennung der Aufstellungsdaten im JPG
 
   var state = { objects: [], bg: null, size: 'L', numbers: false, sv: 2 };
@@ -179,12 +181,12 @@
   }
 
   function buildPalette(W, H, P) {
-    var items = [], nMax = LABELS.length + 3;
+    var items = [], nMax = LABELS.length + 4;
     var sp = Math.min(76, (H - 16) / nMax);
     var r = Math.min(24, sp * 0.38, P * 0.36);
     // Nummern-Modus: nur ein Spieler je Farbe (zeigt die nächste Nummer)
     var labels = state.numbers ? [null] : LABELS;
-    var n = labels.length + 3;
+    var n = labels.length + 4;
     var y0 = H / 2 - sp * (n - 1) / 2;
     for (var t = 0; t < 2; t++) {
       var cx = t === 0 ? P / 2 : W - P / 2;
@@ -195,6 +197,7 @@
       items.push({ type: 'ball', x: cx, y: y0 + k * sp, r: r * 0.75 });
       items.push({ type: 'cart', x: cx, y: y0 + (k + 1) * sp, r: r * 1.05 });
       items.push({ type: 'basket', x: cx, y: y0 + (k + 2) * sp, r: r * 0.9 });
+      items.push({ type: 'coach', x: cx, y: y0 + (k + 3) * sp, r: r });
     }
     return items;
   }
@@ -202,7 +205,7 @@
   // ---------- Zeichnen ----------
   function drawPlayer(c, x, y, r, team, label) {
     c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
-    c.fillStyle = COLORS[team]; c.fill();
+    c.fillStyle = team === 'coach' ? COACH_COLOR : COLORS[team]; c.fill();
     c.lineWidth = Math.max(1.5, r * 0.12); c.strokeStyle = '#fff'; c.stroke();
     c.fillStyle = '#fff';
     c.font = 'bold ' + Math.round(r * 0.85) + 'px -apple-system, Helvetica, Arial, sans-serif';
@@ -293,6 +296,7 @@
 
   function drawItem(c, o, x, y, r) {
     if (o.type === 'player') drawPlayer(c, x, y, r, o.team, playerText(o));
+    else if (o.type === 'coach') drawPlayer(c, x, y, r, 'coach', 'C');
     else if (o.type === 'ball') drawBall(c, x, y, r);
     else if (o.type === 'cart') drawCart(c, x, y, r);
     else if (o.type === 'basket') drawBasket(c, x, y, r);
@@ -326,7 +330,7 @@
     }
     for (i = 0; i < list.length; i++) {
       o = list[i];
-      if (o.type === 'player' || o.type === 'ball') drawItem(c, o, X(o.x), Y(o.y), rad(o.type) * s);
+      if (o.type === 'player' || o.type === 'coach' || o.type === 'ball') drawItem(c, o, X(o.x), Y(o.y), rad(o.type) * s);
     }
     if (extra && extra.drag) {
       o = extra.drag;
