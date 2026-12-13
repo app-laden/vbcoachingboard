@@ -28,6 +28,12 @@
   #bar .sep { flex:0 0 auto; width:1px; height:22px; background:#cfd6dd; margin:0 2px; }
   #stage { position:relative; flex:1; min-height:0; }
   #cv { position:absolute; top:0; left:0; touch-action:none; display:block; }
+  #boards { position:absolute; bottom:6px; display:flex; gap:4px; z-index:5; }
+  #boards button { width:30px; height:28px; border-radius:6px; border:1px solid #9aa6b2; background:rgba(255,255,255,.92);
+    color:#1b2733; font-size:14px; font-weight:600; padding:0; touch-action:manipulation; cursor:pointer; position:relative; }
+  #boards button.has::after { content:''; position:absolute; right:3px; top:3px; width:5px; height:5px; border-radius:50%; background:#1e8e3e; }
+  #boards button.cur { background:#1b2733; color:#fff; border-color:#1b2733; }
+  #boards #bNewAll { width:auto; padding:0 8px; margin-left:6px; font-size:13px; color:#b42318; border-color:#d9a19b; }
   #file { display:none; }
   #bFull { margin-left:auto; }
   /* iPad zeigt im Vollbild oben links ein Schließen-Symbol – Platz dafür lassen */
@@ -68,19 +74,25 @@
   <button class="main" id="bCopyRot" title="Um 90° gedreht kopieren">↻<span class="lbl"> Quer</span></button>
   <span class="sep"></span>
   <button data-tool="move" class="on">✋<span class="lbl"> Bewegen</span></button>
-  <button data-tool="line">／ Linie</button>
-  <button data-tool="free">✎ Freihand</button>
+  <button data-tool="line">／<span class="lbl"> Linie</span></button>
+  <button data-tool="free">✎<span class="lbl"> Freihand</span></button>
+  <button data-tool="pen" title="Schreiben – mit Stift oder Finger">✍<span class="lbl"> Schreiben</span></button>
   <button data-tool="erase">⌫<span class="lbl"> Radierer</span></button>
   <span class="sep"></span>
   <button id="bDash">┄<span class="lbl"> Gestrichelt</span></button>
   <button id="bArrow" class="on">➜<span class="lbl"> Pfeil</span></button>
-  <button id="bNum" title="Spieler durchnummerieren statt Positionen">#<span class="lbl"> Nummern</span></button>
+  <button id="bColor" title="Farbe für Linie, Freihand und Schreiben"><span id="colDot" style="color:#111">●</span><span class="lbl"> Farbe</span></button>
   <button id="bSize" title="Größe von Spielern und Material (S, M, L)"><span class="lbl">Größe </span><b id="szTxt">L</b></button>
   <button id="bUndo">↶<span class="lbl"> Zurück</span></button>
   <button id="bFull" title="Vollbild">⛶<span class="lbl"> Vollbild</span></button>
   <button id="bHelp" title="Hilfe">?<span class="lbl"> Hilfe</span></button>
 </div>
-<div id="stage"><canvas id="cv"></canvas></div>
+<div id="stage"><canvas id="cv"></canvas>
+  <div id="boards" title="Board wählen">
+    <button data-b="0">1</button><button data-b="1">2</button><button data-b="2">3</button><button data-b="3">4</button><button data-b="4">5</button>
+    <button id="bNewAll" title="Alle 5 Boards leeren (mit Rückfrage)">Alle neu</button>
+  </div>
+</div>
 <input type="file" id="file" accept="image/*">
 <div id="toast"></div>
 <div id="upd">Neue Version bereit – hier tippen zum Aktualisieren</div>
@@ -101,16 +113,25 @@
 
   <h3>Bedienung in Kürze</h3>
   <ul>
-    <li><b>Spieler, Ball, Ballwagen, Korb und Trainer (grau, „C“)</b> aus der linken (blau) oder rechten (rot) Leiste aufs Feld ziehen.
+    <li><b>Spieler, Ball, Ballwagen, Korb, Matte und Trainer (grau, „C“)</b> aus der linken (blau) oder rechten (rot) Leiste aufs Feld ziehen.
       Zurück in die Leiste ziehen = löschen.</li>
-    <li><b>✋ Bewegen:</b> Spieler und Gegenstände verschieben.</li>
+    <li><b>Boards 1–5</b> (Knöpfe unten links): fünf getrennte Boards. Der grüne Punkt zeigt, welche Boards etwas enthalten.
+      <b>Kopieren</b> kopiert das angezeigte Board, <b>Export</b> speichert alle fünf in einem JPG, <b>Laden</b> holt alle fünf zurück.
+      <b>Neu</b> leert ohne Rückfrage nur das angezeigte Board; <b>Alle neu</b> (neben den Board-Knöpfen) leert nach
+      einer Rückfrage alle fünf. In beiden Fällen holt <b>↶ Zurück</b> ein Board wieder.</li>
+    <li><b>✋ Bewegen:</b> Spieler und Gegenstände verschieben. <b>Schrift oder Linie antippen</b> wählt sie aus
+      (ein geschriebenes Wort als Ganzes) – gleich weiterziehen oder danach in den blauen Rahmen tippen und verschieben.
+      <b>Auf freier Fläche einen Rahmen ziehen</b> wählt alles darin aus (auch Spieler). Tippen daneben hebt die Auswahl auf. Eine <b>Matte</b> (Turnmatte 2 × 1 m, z. B. als Ziel)
+      kurz antippen = um 90° drehen.</li>
     <li><b>／ Linie</b> und <b>✎ Freihand</b> zeichnen. <b>┄ Gestrichelt</b> und <b>➜ Pfeil</b> sind Schalter (gelb = an).</li>
+    <li><b>✍ Schreiben:</b> mit Stift oder Finger aufs Feld oder auf eine Matte schreiben (dünn, ohne Pfeil).
+      <b>● Farbe</b> wechselt Schwarz → Weiß → Rot → Gelb (gilt für Linie, Freihand und Schreiben).</li>
     <li><b>⌫ Radierer:</b> Linien und Gegenstände antippen oder überstreichen.</li>
     <li><b>Größe S/M/L</b> (Knopf mit dem Buchstaben) schaltet die Größe aller Spieler, Bälle, Ballwagen und Körbe
-      auf dem Feld um: S = 75 %, M = 87 %, L = 100 %. Die Größe wird mit der Aufstellung gespeichert.</li>
-    <li><b># Nummern</b> (gelb = an) zeigt statt der Positionen Nummern. Jeder neue Spieler bekommt die nächste
-      Nummer seiner Farbe; in der Seitenleiste steht dann nur ein Spieler mit dieser Nummer. Ausschalten zeigt
-      wieder die Positionen (Spieler, die als Nummer angelegt wurden, behalten ihre Nummer).</li>
+      auf dem Feld um: S = 75 %, M = 87 %, L = 100 % (Matten bleiben in echter Größe). Die Größe wird mit der Aufstellung gespeichert.</li>
+    <li><b>AA | 12</b> oben in jeder Seitenleiste schaltet für diese Farbe zwischen Positionen und Nummern um.
+      Jeder neue Spieler bekommt die nächste Nummer seiner Farbe; bei „12“ steht in der Leiste nur ein Spieler
+      mit dieser Nummer. Spieler, die als Nummer angelegt wurden, zeigen auch bei „AA“ ihre Nummer.</li>
     <li><b>↶ Zurück</b> macht den letzten Schritt rückgängig – auch nach „Neu“.</li>
     <li><b>Export</b> speichert ein JPG (iPad/iPhone/Android: Teilen-Menü, z. B. „In Dateien sichern“).
       Mit <b>Laden</b> lässt sich die Aufstellung daraus wieder bearbeiten.</li>
@@ -145,21 +166,32 @@
   // Radius je Objekttyp (m) – für Treffer, Rand und Zeichnen
   var RAD = { player: 0.6, coach: 0.6, ball: 0.38, cart: 0.8, basket: 0.55 };
   var COACH_COLOR = '#6b7280';
+  var MAT_W = 2, MAT_H = 1; // Turnmatte 2 x 1 m (übliche Hallenmatte)
+  var PEN_COLORS = ['#111111', '#ffffff', '#d0342c', '#ffd23f'];
+  var PEN_NAMES = ['Schwarz', 'Weiß', 'Rot', 'Gelb'];
   var SIZES = { S: 0.75, M: 0.87, L: 1 }; // Größe von Spielern und Material auf dem Feld
   function rad(type) { return RAD[type] * (SIZES[state.size] || 1); }
   var labelRot = 0; // Beschriftung beim gedrehten Kopieren aufrecht halten
   function isItem(o) { return RAD.hasOwnProperty(o.type); }
   var LABELS = ['Z', 'D', 'AA', 'MB', 'L'];
   var COLORS = ['#1f5fbf', '#d0342c'];
-  var VERSION = '2.4';
+  var VERSION = '2.7';
   var MAGIC = [86, 66, 67, 49]; // "VBC1" – Kennung der Aufstellungsdaten im JPG
 
-  var state = { objects: [], bg: null, size: 'L', numbers: false, sv: 2 };
+  var state = { objects: [], bg: null, size: 'L', numbers: [false, false], sv: 2 };
   var bgImg = null;
   var tool = 'move';
   var arrows = true;
   var dashed = false;
-  var history = [];
+  var penColor = 0;
+  // 5 Boards: state ist immer das gerade angezeigte Board
+  function blankBoard() { return { objects: [], bg: null, size: 'L', numbers: [false, false], sv: 2 }; }
+  var boards = [state, blankBoard(), blankBoard(), blankBoard(), blankBoard()];
+  var cur = 0;
+  var histories = [[], [], [], [], []];
+  var history = histories[0];
+  var sel = [];          // ausgewählte Objekte (✋ Auswahl)
+  var lastPen = null;    // für das Zusammenfassen geschriebener Wörter
 
   var cv = document.getElementById('cv');
   var ctx = cv.getContext('2d');
@@ -177,19 +209,24 @@
     var s = Math.min((W - 2 * P - 6) / VW, (H - 4) / VH);
     var ox = (W - VW * s) / 2, oy = (H - VH * s) / 2;
     L = { W: W, H: H, P: P, s: s, ox: ox, oy: oy, pal: buildPalette(W, H, P) };
+    document.getElementById('boards').style.left = Math.round(P + 6) + 'px';
     render();
   }
 
+  var HDR = 40; // Platz oben in den Seitenleisten für den Schalter Positionen/Nummern
   function buildPalette(W, H, P) {
-    var items = [], nMax = LABELS.length + 4;
-    var sp = Math.min(76, (H - 16) / nMax);
+    var items = [], nMax = LABELS.length + 5;
+    var FTR = 6;
+    var sp = Math.min(72, (H - HDR - FTR - 10) / nMax);
     var r = Math.min(24, sp * 0.38, P * 0.36);
-    // Nummern-Modus: nur ein Spieler je Farbe (zeigt die nächste Nummer)
-    var labels = state.numbers ? [null] : LABELS;
-    var n = labels.length + 4;
-    var y0 = H / 2 - sp * (n - 1) / 2;
     for (var t = 0; t < 2; t++) {
       var cx = t === 0 ? P / 2 : W - P / 2;
+      // Schalter AA | 12 je Farbe
+      items.push({ type: 'toggle', team: t, x: cx, y: 22, w: P - 12, h: 28 });
+      // Nummern-Modus: nur ein Spieler (zeigt die nächste Nummer)
+      var labels = state.numbers[t] ? [null] : LABELS;
+      var n = labels.length + 5;
+      var y0 = HDR + (H - HDR) / 2 - sp * (n - 1) / 2;
       for (var i = 0; i < labels.length; i++) {
         items.push({ type: 'player', team: t, label: labels[i], x: cx, y: y0 + i * sp, r: r });
       }
@@ -197,7 +234,8 @@
       items.push({ type: 'ball', x: cx, y: y0 + k * sp, r: r * 0.75 });
       items.push({ type: 'cart', x: cx, y: y0 + (k + 1) * sp, r: r * 1.05 });
       items.push({ type: 'basket', x: cx, y: y0 + (k + 2) * sp, r: r * 0.9 });
-      items.push({ type: 'coach', x: cx, y: y0 + (k + 3) * sp, r: r });
+      items.push({ type: 'mat', x: cx, y: y0 + (k + 3) * sp, r: r });
+      items.push({ type: 'coach', x: cx, y: y0 + (k + 4) * sp, r: r });
     }
     return items;
   }
@@ -258,6 +296,38 @@
     c.strokeStyle = '#5a3a15'; c.lineWidth = Math.max(2, r * 0.16); c.stroke();
   }
 
+  // Turnmatte, ppm = Pixel pro Meter, rot = 0 (quer) oder 90 (längs)
+  function drawMat(c, x, y, ppm, rot) {
+    var w = (rot ? MAT_H : MAT_W) * ppm, h = (rot ? MAT_W : MAT_H) * ppm;
+    var x0 = x - w / 2, y0 = y - h / 2, rr = Math.min(w, h) * 0.12;
+    c.beginPath();
+    c.moveTo(x0 + rr, y0); c.lineTo(x0 + w - rr, y0); c.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + rr);
+    c.lineTo(x0 + w, y0 + h - rr); c.quadraticCurveTo(x0 + w, y0 + h, x0 + w - rr, y0 + h);
+    c.lineTo(x0 + rr, y0 + h); c.quadraticCurveTo(x0, y0 + h, x0, y0 + h - rr);
+    c.lineTo(x0, y0 + rr); c.quadraticCurveTo(x0, y0, x0 + rr, y0); c.closePath();
+    c.fillStyle = '#2f8f5b'; c.fill();
+    c.lineWidth = Math.max(1.5, ppm * 0.05); c.strokeStyle = '#1d5c3a'; c.stroke();
+    // Steppnähte wie bei einer Turnmatte
+    c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = Math.max(1, ppm * 0.025);
+    for (var k = 1; k < 4; k++) {
+      if (rot) line(c, x0 + ppm * 0.08, y0 + h * k / 4, x0 + w - ppm * 0.08, y0 + h * k / 4);
+      else line(c, x0 + w * k / 4, y0 + ppm * 0.08, x0 + w * k / 4, y0 + h - ppm * 0.08);
+    }
+  }
+  function matHalf(o) { return o.rot ? [MAT_H / 2, MAT_W / 2] : [MAT_W / 2, MAT_H / 2]; }
+
+  function drawToggle(c, it) {
+    var x0 = it.x - it.w / 2, y0 = it.y - it.h / 2, hw = it.w / 2, on = state.numbers[it.team];
+    c.fillStyle = '#fff'; c.fillRect(x0, y0, it.w, it.h);
+    c.fillStyle = COLORS[it.team];
+    c.fillRect(on ? x0 + hw : x0, y0, hw, it.h);
+    c.strokeStyle = COLORS[it.team]; c.lineWidth = 1.5; c.strokeRect(x0, y0, it.w, it.h);
+    c.font = 'bold ' + Math.round(Math.min(13, it.h * 0.48)) + 'px -apple-system, Helvetica, Arial, sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = on ? COLORS[it.team] : '#fff'; c.fillText('AA', x0 + hw / 2, it.y + 1);
+    c.fillStyle = on ? '#fff' : COLORS[it.team]; c.fillText('12', x0 + hw * 1.5, it.y + 1);
+  }
+
   // Nummern: jeder Spieler bekommt beim Anlegen die nächste Nummer seiner Farbe
   function nextNum(team) {
     var m = 0;
@@ -268,29 +338,31 @@
     return m + 1;
   }
   function playerText(o) {
-    if (o.palette && state.numbers) return String(nextNum(o.team));
-    if (state.numbers || !o.label) return String(o.num || '');
+    var nm = state.numbers[o.team];
+    if (o.palette && nm) return String(nextNum(o.team));
+    if (nm || !o.label) return String(o.num || '');
     return o.label;
   }
+  // Nummern-Schalter: früher ein Wert für beide Farben, jetzt je Farbe
+  function normNums(v) { return Array.isArray(v) ? [!!v[0], !!v[1]] : [!!v, !!v]; }
   // ältere Aufstellungen ohne Nummern: in Reihenfolge des Anlegens durchzählen
-  function fixNums() {
+  function fixNums(objs) {
+    objs = objs || state.objects;
     var c = [0, 0];
-    for (var i = 0; i < state.objects.length; i++) {
-      var o = state.objects[i];
+    for (var i = 0; i < objs.length; i++) {
+      var o = objs[i];
       if (o.type === 'player') { if (o.num) c[o.team] = Math.max(c[o.team], o.num); }
     }
-    for (i = 0; i < state.objects.length; i++) {
-      o = state.objects[i];
+    for (i = 0; i < objs.length; i++) {
+      o = objs[i];
       if (o.type === 'player' && !o.num) o.num = ++c[o.team];
     }
   }
   function oldSize(d) { // Größen aus Version 2.1 (S 75 %, M 100 %, L 130 %) übernehmen
     return d.sv ? d.size : ({ S: 'M', M: 'L', L: 'L' }[d.size] || 'L');
   }
-  function setNumbers(on) {
-    state.numbers = !!on;
-    var b = document.getElementById('bNum');
-    if (b) b.classList.toggle('on', state.numbers);
+  function setNumbers(v) {
+    state.numbers = normNums(v);
     if (L) L.pal = buildPalette(L.W, L.H, L.P);
   }
 
@@ -300,6 +372,7 @@
     else if (o.type === 'ball') drawBall(c, x, y, r);
     else if (o.type === 'cart') drawCart(c, x, y, r);
     else if (o.type === 'basket') drawBasket(c, x, y, r);
+    else if (o.type === 'mat') drawMat(c, x, y, r * 0.85, 0);
   }
 
   function renderScene(c, T, extra) {
@@ -318,9 +391,13 @@
 
     var list = state.objects.slice();
     if (extra && extra.cur) list.push(extra.cur);
-    // erst Linien, dann Spieler/Bälle
+    // Matten ganz unten, darauf Linien und Schrift, darüber Material und Spieler
     for (var i = 0; i < list.length; i++) {
       var o = list[i];
+      if (o.type === 'mat') drawMat(c, X(o.x), Y(o.y), s, o.rot);
+    }
+    for (i = 0; i < list.length; i++) {
+      o = list[i];
       if (o.type === 'line' || o.type === 'free') drawStroke(c, o, X, Y, s);
     }
     // Wagen/Körbe unten, darüber Bälle und Spieler
@@ -335,7 +412,8 @@
     if (extra && extra.drag) {
       o = extra.drag;
       c.globalAlpha = 0.85;
-      drawItem(c, o, X(o.x), Y(o.y), rad(o.type) * s);
+      if (o.type === 'mat') drawMat(c, X(o.x), Y(o.y), s, o.rot);
+      else drawItem(c, o, X(o.x), Y(o.y), rad(o.type) * s);
       c.globalAlpha = 1;
     }
   }
@@ -388,12 +466,22 @@
   function drawStroke(c, o, X, Y, s) {
     var p = o.pts;
     if (!p || p.length < 2) return;
-    var lw = Math.max(2, 0.08 * s);
-    c.strokeStyle = '#111'; c.fillStyle = '#111';
+    var lw = o.thin ? Math.max(1.6, 0.05 * s) : Math.max(2, 0.08 * s);
+    var col = o.col || '#111111';
+    c.strokeStyle = col; c.fillStyle = col;
     c.lineWidth = lw; c.lineCap = 'round'; c.lineJoin = 'round';
     c.setLineDash(o.dash ? [0.35 * s, 0.28 * s] : []);
     c.beginPath(); c.moveTo(X(p[0][0]), Y(p[0][1]));
-    for (var i = 1; i < p.length; i++) c.lineTo(X(p[i][0]), Y(p[i][1]));
+    if (o.type === 'free' && p.length > 2) {
+      // geglättet: Kurven durch die Mittelpunkte
+      for (var i = 1; i < p.length - 1; i++) {
+        var mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2;
+        c.quadraticCurveTo(X(p[i][0]), Y(p[i][1]), X(mx), Y(my));
+      }
+      c.lineTo(X(p[p.length - 1][0]), Y(p[p.length - 1][1]));
+    } else {
+      for (i = 1; i < p.length; i++) c.lineTo(X(p[i][0]), Y(p[i][1]));
+    }
     c.stroke();
     c.setLineDash([]);
     if (o.arrow) {
@@ -413,7 +501,25 @@
     }
   }
 
-  var temp = { cur: null, drag: null };
+  var temp = { cur: null, drag: null, band: null };
+  function sx(x) { return L.ox + (x - VX0) * L.s; }
+  function sy(y) { return L.oy + (y - VY0) * L.s; }
+  function drawSelection() {
+    ctx.save();
+    ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#0a84ff';
+    var b = selBox();
+    if (b) {
+      var pd = 0.15;
+      ctx.fillStyle = 'rgba(10,132,255,0.08)';
+      ctx.fillRect(sx(b[0] - pd), sy(b[1] - pd), (b[2] - b[0] + 2 * pd) * L.s, (b[3] - b[1] + 2 * pd) * L.s);
+      ctx.strokeRect(sx(b[0] - pd), sy(b[1] - pd), (b[2] - b[0] + 2 * pd) * L.s, (b[3] - b[1] + 2 * pd) * L.s);
+    }
+    if (temp.band) {
+      var a = temp.band.a, c2 = temp.band.b;
+      ctx.strokeRect(sx(Math.min(a.x, c2.x)), sy(Math.min(a.y, c2.y)), Math.abs(c2.x - a.x) * L.s, Math.abs(c2.y - a.y) * L.s);
+    }
+    ctx.restore();
+  }
 
   function render() {
     if (!L) return;
@@ -427,34 +533,71 @@
     ctx.fillRect(L.W - L.P - 1, 0, 1, L.H);
 
     renderScene(ctx, L, temp);
+    drawSelection();
 
     for (var i = 0; i < L.pal.length; i++) {
       var it = L.pal[i];
+      if (it.type === 'toggle') { drawToggle(ctx, it); continue; }
       if (it.type === 'player') it.palette = true;
       drawItem(ctx, it, it.x, it.y, it.r);
     }
   }
 
   // ---------- Verlauf / Speichern ----------
-  function snapshot() { return { o: JSON.stringify(state.objects), bg: state.bg, sz: state.size, nm: state.numbers }; }
+  function snapshot() { return { o: JSON.stringify(state.objects), bg: state.bg, sz: state.size, nm: state.numbers.slice() }; }
   function pushHistory(snap) {
     history.push(snap || snapshot());
     if (history.length > 60) history.shift();
   }
   function undo() {
     if (!history.length) return;
+    sel = [];
     var h = history.pop();
     state.objects = JSON.parse(h.o);
     if (h.sz) setSize(h.sz);
-    setNumbers(!!h.nm);
+    setNumbers(h.nm);
     if (h.bg !== state.bg) setBg(h.bg);
     commit();
   }
+  function allBoardsData(withBg) {
+    return { v: 2, sv: 2, cur: cur, boards: boards.map(function (b) {
+      return { objects: b.objects, bg: withBg ? b.bg : null, size: b.size, numbers: b.numbers };
+    }) };
+  }
   function commit() {
-    try { localStorage.setItem('vbcoach_scene', JSON.stringify(state)); } catch (e) {
-      try { localStorage.setItem('vbcoach_scene', JSON.stringify({ objects: state.objects, bg: null, size: state.size, numbers: state.numbers, sv: 2 })); } catch (e2) {}
+    try { localStorage.setItem('vbcoach_boards', JSON.stringify(allBoardsData(true))); } catch (e) {
+      try { localStorage.setItem('vbcoach_boards', JSON.stringify(allBoardsData(false))); } catch (e2) {}
     }
+    updateBoardButtons();
     render();
+  }
+  // ein gespeichertes Board (auch aus älteren Versionen) in die aktuelle Form bringen
+  function normBoard(d) {
+    var b = blankBoard();
+    if (!d) return b;
+    b.objects = d.objects || []; fixNums(b.objects);
+    b.bg = d.bg || null; b.size = SIZES[oldSize(d)] ? oldSize(d) : 'L'; b.numbers = normNums(d.numbers);
+    return b;
+  }
+  function showBoard(i) {
+    sel = []; lastPen = null;
+    boards[cur] = state;
+    cur = i; state = boards[i]; history = histories[i];
+    setSize(state.size); setNumbers(state.numbers); setBg(state.bg);
+    commit();
+  }
+  function setAllBoards(list, c) {
+    for (var i = 0; i < 5; i++) { boards[i] = normBoard(list[i]); histories[i] = []; }
+    cur = Math.max(0, Math.min(4, c || 0));
+    state = boards[cur]; history = histories[cur]; sel = [];
+    setSize(state.size); setNumbers(state.numbers); setBg(state.bg);
+  }
+  function updateBoardButtons() {
+    var bs = document.querySelectorAll('#boards button[data-b]');
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('cur', i === cur);
+      bs[i].classList.toggle('has', boards[i].objects.length > 0 || !!boards[i].bg);
+    }
   }
   function setSize(z) {
     state.size = SIZES[z] ? z : 'L';
@@ -479,9 +622,76 @@
   function inPalette(sx) { return sx < L.P || sx > L.W - L.P; }
   function r2(v) { return Math.round(v * 100) / 100; }
   function clampObj(o) {
-    var m = RAD[o.type] ? rad(o.type) : PR;
-    o.x = r2(Math.max(VX0 + m, Math.min(VX0 + VW - m, o.x)));
-    o.y = r2(Math.max(VY0 + m, Math.min(VY0 + VH - m, o.y)));
+    var mx, my;
+    if (o.type === 'mat') { var hh = matHalf(o); mx = hh[0]; my = hh[1]; }
+    else mx = my = RAD[o.type] ? rad(o.type) : PR;
+    o.x = r2(Math.max(VX0 + mx, Math.min(VX0 + VW - mx, o.x)));
+    o.y = r2(Math.max(VY0 + my, Math.min(VY0 + VH - my, o.y)));
+  }
+  // ---------- Auswahl (✋): Schrift antippen oder Rahmen ziehen, dann verschieben ----------
+  function objBox(o) {
+    if (o.pts) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (var i = 0; i < o.pts.length; i++) {
+        var q = o.pts[i];
+        if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0];
+        if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1];
+      }
+      return [x0, y0, x1, y1];
+    }
+    var hx, hy;
+    if (o.type === 'mat') { var hh = matHalf(o); hx = hh[0]; hy = hh[1]; } else hx = hy = rad(o.type);
+    return [o.x - hx, o.y - hy, o.x + hx, o.y + hy];
+  }
+  function selBox() {
+    if (!sel.length) return null;
+    var b = [1e9, 1e9, -1e9, -1e9];
+    for (var i = 0; i < sel.length; i++) {
+      var q = objBox(sel[i]);
+      b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]);
+    }
+    return b;
+  }
+  function inSelBox(w, pad) {
+    var b = selBox();
+    return !!b && w.x >= b[0] - pad && w.x <= b[2] + pad && w.y >= b[1] - pad && w.y <= b[3] + pad;
+  }
+  function selectGroup(o) {
+    sel = [];
+    for (var i = 0; i < state.objects.length; i++) {
+      var q = state.objects[i];
+      if (q === o || (o.g && q.g === o.g)) sel.push(q);
+    }
+  }
+  function boxGap(a, b) {
+    var dx = Math.max(0, Math.max(a[0], b[0]) - Math.min(a[2], b[2]));
+    var dy = Math.max(0, Math.max(a[1], b[1]) - Math.min(a[3], b[3]));
+    return Math.hypot(dx, dy);
+  }
+  function moveSel(dx, dy) {
+    for (var i = 0; i < sel.length; i++) {
+      var o = sel[i];
+      if (o.pts) for (var j = 0; j < o.pts.length; j++) { o.pts[j][0] += dx; o.pts[j][1] += dy; }
+      else { o.x += dx; o.y += dy; }
+    }
+  }
+  function finishSelMove() {
+    for (var i = 0; i < sel.length; i++) {
+      var o = sel[i];
+      if (o.pts) for (var j = 0; j < o.pts.length; j++) { o.pts[j][0] = r3(o.pts[j][0]); o.pts[j][1] = r3(o.pts[j][1]); }
+      else clampObj(o);
+    }
+  }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+
+  function hitMat(w, tol) {
+    for (var i = state.objects.length - 1; i >= 0; i--) {
+      var o = state.objects[i];
+      if (o.type !== 'mat') continue;
+      var hh = matHalf(o);
+      if (Math.abs(w.x - o.x) <= hh[0] + tol && Math.abs(w.y - o.y) <= hh[1] + tol) return i;
+    }
+    return -1;
   }
 
   function hitObject(w, tol) {
@@ -519,12 +729,22 @@
     var p = pos(e), w = toWorld(p);
     var touch = e.pointerType !== 'mouse';
 
-    // 1) aus der Seitenleiste ziehen
+    // 1) Schalter AA | 12 oder aus der Seitenleiste ziehen
     for (var i = 0; i < L.pal.length; i++) {
       var it = L.pal[i];
+      if (it.type === 'toggle') {
+        if (Math.abs(p.sx - it.x) <= it.w / 2 + 4 && Math.abs(p.sy - it.y) <= it.h / 2 + 6) {
+          pushHistory();
+          var nm = state.numbers.slice(); nm[it.team] = !nm[it.team];
+          setNumbers(nm); commit();
+          return;
+        }
+        continue;
+      }
       if (Math.hypot(it.x - p.sx, it.y - p.sy) <= it.r + (touch ? 10 : 4)) {
         var o = it.type === 'player'
           ? { type: 'player', team: it.team, label: it.label || null, num: nextNum(it.team), x: w.x, y: w.y }
+          : it.type === 'mat' ? { type: 'mat', rot: 0, x: w.x, y: w.y }
           : { type: it.type, x: w.x, y: w.y };
         act = { kind: 'new', obj: o };
         temp.drag = o;
@@ -534,10 +754,33 @@
     if (inPalette(p.sx)) return;
 
     if (tool === 'move') {
+      // 1) in eine bestehende Auswahl tippen = Auswahl verschieben
+      if (sel.length && inSelBox(w, touch ? 0.3 : 0.15)) {
+        act = { kind: 'selmove', last: w, snap: snapshot(), moved: false };
+        start(e); return;
+      }
       var idx = hitObject(w, touch ? 0.3 : 0.1);
+      // 2) Schrift/Linie antippen = auswählen (ein geschriebenes Wort als Ganzes) und gleich verschiebbar
+      if (idx < 0) {
+        var si = hitStroke(w, touch ? 0.3 : 0.15);
+        if (si >= 0) {
+          selectGroup(state.objects[si]);
+          act = { kind: 'selmove', last: w, snap: snapshot(), moved: false };
+          start(e); render(); return;
+        }
+      }
+      if (idx < 0) idx = hitMat(w, touch ? 0.15 : 0.05);
+      if (idx < 0) {
+        // 3) auf freie Fläche: Rahmen ziehen und alles darin auswählen
+        sel = [];
+        act = { kind: 'band', a: w, b: w };
+        temp.band = act;
+        start(e); render(); return;
+      }
+      sel = [];
       if (idx >= 0) {
         var ob = state.objects[idx];
-        act = { kind: 'move', obj: ob, dx: ob.x - w.x, dy: ob.y - w.y, snap: snapshot(), moved: false };
+        act = { kind: 'move', obj: ob, dx: ob.x - w.x, dy: ob.y - w.y, snap: snapshot(), moved: false, sx: w.x, sy: w.y };
         // nach oben holen
         state.objects.splice(idx, 1); state.objects.push(ob);
         start(e); render();
@@ -547,11 +790,16 @@
       act = { kind: 'draw' }; start(e); render();
     } else if (tool === 'free') {
       temp.cur = { type: 'free', dash: dashed, arrow: arrows, pts: [[r2(w.x), r2(w.y)]] };
-      act = { kind: 'draw' }; start(e); render();
+      act = { kind: 'draw', step: 0.04 }; start(e); render();
+    } else if (tool === 'pen') {
+      // Schreiben: dünn, ohne Pfeil und Strichelung, mit Stift oder Finger
+      temp.cur = { type: 'free', thin: true, pts: [[r2(w.x), r2(w.y)]] };
+      act = { kind: 'draw', step: 0.015, pen: true }; start(e); render();
     } else if (tool === 'erase') {
-      act = { kind: 'erase', snap: snapshot(), changed: false, touch: touch };
+      act = { kind: 'erase', snap: snapshot(), changed: false, touch: touch, first: true };
       start(e); eraseAt(w);
     }
+    if (temp.cur && penColor) temp.cur.col = PEN_COLORS[penColor];
   });
 
   function start(e) {
@@ -563,8 +811,12 @@
     var tol = act.touch ? 0.45 : 0.25;
     var i = hitObject(w, tol - 0.15);
     if (i < 0) i = hitStroke(w, tol);
+    // Matten nur beim ersten Antippen löschen und nur, wenn keine Schrift in der Nähe ist –
+    // so bleibt die Matte stehen, wenn man die Schrift darauf wegradiert
+    if (i < 0 && act.first && hitStroke(w, tol * 2) < 0) i = hitMat(w, 0);
+    act.first = false;
     if (i >= 0) {
-      state.objects.splice(i, 1);
+      state.objects.splice(i, 1); sel = [];
       if (!act.changed) { pushHistory(act.snap); act.changed = true; }
       render();
     }
@@ -576,14 +828,31 @@
     var p = pos(e), w = toWorld(p);
     if (act.kind === 'new') {
       act.obj.x = w.x; act.obj.y = w.y; render();
+    } else if (act.kind === 'selmove') {
+      moveSel(w.x - act.last.x, w.y - act.last.y); act.last = w; act.moved = true; render();
+    } else if (act.kind === 'band') {
+      act.b = w; render();
     } else if (act.kind === 'move') {
-      act.obj.x = w.x + act.dx; act.obj.y = w.y + act.dy; act.moved = true; render();
+      act.obj.x = w.x + act.dx; act.obj.y = w.y + act.dy;
+      act.moved = true;
+      if (Math.hypot(w.x - act.sx, w.y - act.sy) > 0.15) act.far = true;
+      render();
     } else if (act.kind === 'draw') {
       var c = temp.cur;
       if (c.type === 'line') { c.pts[1] = [r2(w.x), r2(w.y)]; render(); }
       else {
-        var last = c.pts[c.pts.length - 1];
-        if (Math.hypot(w.x - last[0], w.y - last[1]) > 0.08) { c.pts.push([r2(w.x), r2(w.y)]); render(); }
+        // alle Zwischenpunkte nutzen (Stift liefert viele Punkte pro Bild)
+        var evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+        if (!evs.length) evs = [e];
+        var added = false;
+        for (var k = 0; k < evs.length; k++) {
+          var q = toWorld(pos(evs[k]));
+          var last = c.pts[c.pts.length - 1];
+          if (Math.hypot(q.x - last[0], q.y - last[1]) > act.step) {
+            c.pts.push([Math.round(q.x * 1000) / 1000, Math.round(q.y * 1000) / 1000]); added = true;
+          }
+        }
+        if (added) render();
       }
     } else if (act.kind === 'erase') {
       eraseAt(w);
@@ -594,7 +863,23 @@
     if (pid === null || e.pointerId !== pid) return;
     var p = pos(e);
     if (act) {
-      if (act.kind === 'new') {
+      if (act.kind === 'selmove') {
+        if (cancelled) { state.objects = JSON.parse(act.snap.o); sel = []; }
+        else if (act.moved) { finishSelMove(); pushHistory(act.snap); }
+        commit();
+      } else if (act.kind === 'band') {
+        temp.band = null;
+        var x0 = Math.min(act.a.x, act.b.x), x1 = Math.max(act.a.x, act.b.x);
+        var y0 = Math.min(act.a.y, act.b.y), y1 = Math.max(act.a.y, act.b.y);
+        sel = [];
+        if (!cancelled && (x1 - x0 > 0.2 || y1 - y0 > 0.2)) {
+          for (var si2 = 0; si2 < state.objects.length; si2++) {
+            var ob2 = state.objects[si2], q2 = objBox(ob2);
+            if (q2[0] >= x0 && q2[2] <= x1 && q2[1] >= y0 && q2[3] <= y1) sel.push(ob2);
+          }
+        }
+        render();
+      } else if (act.kind === 'new') {
         temp.drag = null;
         if (!cancelled && !inPalette(p.sx)) {
           pushHistory(); clampObj(act.obj); state.objects.push(act.obj);
@@ -606,13 +891,31 @@
           // zurück in die Seitenleiste = löschen
           state.objects.splice(state.objects.indexOf(act.obj), 1);
           pushHistory(act.snap);
+        } else if (act.obj.type === 'mat' && !act.far) {
+          // Antippen ohne Verschieben dreht die Matte um 90°
+          act.obj.x = r2(act.sx + act.dx); act.obj.y = r2(act.sy + act.dy);
+          act.obj.rot = act.obj.rot ? 0 : 90;
+          clampObj(act.obj); pushHistory(act.snap);
         } else if (act.moved) {
           clampObj(act.obj); pushHistory(act.snap);
         }
         commit();
       } else if (act.kind === 'draw') {
         var c = temp.cur; temp.cur = null;
-        if (!cancelled && c && c.pts.length >= 2) {
+        if (!cancelled && c && act.pen) {
+          // Schreiben: auch kurze Striche und Punkte (i-Punkte) behalten
+          if (c.pts.length === 1) c.pts.push([c.pts[0][0] + 0.001, c.pts[0][1]]);
+          // Striche, die kurz nacheinander und nah beieinander geschrieben werden, gehören zu einem Wort
+          var now = Date.now(), bb = objBox(c);
+          if (lastPen && now - lastPen.t < 2500 && state.objects.indexOf(lastPen.o) >= 0 && boxGap(lastPen.box, bb) < 1) {
+            c.g = lastPen.o.g;
+            lastPen.box = [Math.min(lastPen.box[0], bb[0]), Math.min(lastPen.box[1], bb[1]), Math.max(lastPen.box[2], bb[2]), Math.max(lastPen.box[3], bb[3])];
+          } else {
+            c.g = now; lastPen = { o: c, box: bb };
+          }
+          lastPen.t = now;
+          pushHistory(); state.objects.push(c);
+        } else if (!cancelled && c && c.pts.length >= 2) {
           var a = c.pts[0], b = c.pts[c.pts.length - 1], len = 0;
           for (var i = 1; i < c.pts.length; i++) len += Math.hypot(c.pts[i][0] - c.pts[i - 1][0], c.pts[i][1] - c.pts[i - 1][1]);
           if (len > 0.3 || Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.3) { pushHistory(); state.objects.push(c); }
@@ -632,6 +935,7 @@
   for (var i = 0; i < toolBtns.length; i++) {
     toolBtns[i].addEventListener('click', function () {
       tool = this.getAttribute('data-tool');
+      if (tool !== 'move') { sel = []; render(); }
       for (var j = 0; j < toolBtns.length; j++) toolBtns[j].classList.toggle('on', toolBtns[j] === this);
       cv.style.cursor = tool === 'move' ? 'default' : 'crosshair';
     });
@@ -639,10 +943,12 @@
   document.getElementById('bDash').addEventListener('click', function () {
     dashed = !dashed; this.classList.toggle('on', dashed);
   });
-  document.getElementById('bNum').addEventListener('click', function () {
-    pushHistory();
-    setNumbers(!state.numbers);
-    commit();
+  document.getElementById('bColor').addEventListener('click', function () {
+    penColor = (penColor + 1) % PEN_COLORS.length;
+    var d = document.getElementById('colDot');
+    d.style.color = PEN_COLORS[penColor];
+    d.style.textShadow = penColor === 1 ? '0 0 1px #000, 0 0 1px #000' : 'none';
+    toast('Farbe: ' + PEN_NAMES[penColor]);
   });
   document.getElementById('bArrow').addEventListener('click', function () {
     arrows = !arrows; this.classList.toggle('on', arrows);
@@ -671,10 +977,32 @@
     commit();
   });
   document.getElementById('bNew').addEventListener('click', function () {
-    pushHistory();
+    pushHistory(); sel = [];
     state.objects = []; setBg(null);
     commit();
   });
+  // Alle 5 Boards leeren – nur nach Rückfrage; jedes Board lässt sich danach mit ↶ einzeln zurückholen
+  document.getElementById('bNewAll').addEventListener('click', function () {
+    if (!window.confirm('Alle 5 Boards leeren?\n\nEinzelne Boards lassen sich danach mit ↶ Zurück wiederherstellen.')) return;
+    boards[cur] = state;
+    for (var i = 0; i < 5; i++) {
+      var b = boards[i];
+      if (!b.objects.length && !b.bg) continue;
+      histories[i].push({ o: JSON.stringify(b.objects), bg: b.bg, sz: b.size, nm: b.numbers.slice() });
+      if (histories[i].length > 60) histories[i].shift();
+      b.objects = []; b.bg = null;
+    }
+    sel = []; setBg(null);
+    commit();
+    toast('Alle 5 Boards geleert');
+  });
+  var boardBtns = document.querySelectorAll('#boards button[data-b]');
+  for (var bi = 0; bi < boardBtns.length; bi++) {
+    boardBtns[bi].addEventListener('click', function () {
+      var i = +this.getAttribute('data-b');
+      if (i !== cur) showBoard(i);
+    });
+  }
   document.getElementById('bExport').addEventListener('click', exportJPG);
   document.getElementById('bCopy').addEventListener('click', function () { copyImage(false); });
   document.getElementById('bCopyRot').addEventListener('click', function () { copyImage(true); });
@@ -748,7 +1076,9 @@
     var bin = atob(url.split(',')[1]);
     var jpg = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) jpg[i] = bin.charCodeAt(i);
-    var data = JSON.stringify({ v: 1, sv: 2, objects: state.objects, bg: state.bg, size: state.size, numbers: state.numbers });
+    var all = allBoardsData(true);
+    all.objects = state.objects; all.bg = state.bg; all.size = state.size; all.numbers = state.numbers; // für ältere Versionen
+    var data = JSON.stringify(all);
     var out = embed(jpg, new TextEncoder().encode(data));
     var blob = new Blob([out], { type: 'image/jpeg' });
     var d = new Date();
@@ -836,12 +1166,16 @@
       if (txt) {
         try {
           var d = JSON.parse(txt);
-          pushHistory();
-          state.objects = d.objects || [];
-          fixNums();
-          setSize(oldSize(d));
-          setNumbers(!!d.numbers);
-          setBg(d.bg || null);
+          if (d.boards && d.boards.length) {
+            setAllBoards(d.boards, d.cur);
+            toast('5 Boards geladen');
+          } else {
+            pushHistory(); sel = [];
+            var nb = normBoard(d);
+            state.objects = nb.objects;
+            setSize(nb.size); setNumbers(nb.numbers); setBg(nb.bg);
+            toast('Aufstellung in Board ' + (cur + 1) + ' geladen');
+          }
           commit();
           return;
         } catch (e) { /* weiter als normales Bild */ }
@@ -857,7 +1191,7 @@
         x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
         x.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        pushHistory();
+        pushHistory(); sel = [];
         state.objects = [];
         setBg(c.toDataURL('image/jpeg', 0.85));
         commit();
@@ -870,15 +1204,15 @@
 
   // ---------- Start ----------
   try {
-    var saved = JSON.parse(localStorage.getItem('vbcoach_scene') || 'null');
-    if (saved && saved.objects) {
-      state.objects = saved.objects; fixNums();
-      setSize(oldSize(saved)); setNumbers(!!saved.numbers); setBg(saved.bg || null);
-    }
+    var savedAll = JSON.parse(localStorage.getItem('vbcoach_boards') || 'null');
+    var saved = JSON.parse(localStorage.getItem('vbcoach_scene') || 'null'); // bis Version 2.5: nur ein Board
+    if (savedAll && savedAll.boards) setAllBoards(savedAll.boards, savedAll.cur);
+    else if (saved && saved.objects) setAllBoards([saved], 0);
   } catch (e) {}
 
   window.addEventListener('resize', function () { setTimeout(layout, 50); });
   window.addEventListener('orientationchange', function () { setTimeout(layout, 300); });
+  updateBoardButtons();
   layout();
 
   // ---------- Hilfe ----------
